@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#131a2b">
+<title>不挂科大冒险</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="不挂科大冒险">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- 顶部 HUD -->
+<div class="hud">
+  <div class="hud-left">
+    <div class="hud-score"><span id="hud-score">0</span><i>分</i></div>
+    <div class="hud-hp" id="hud-hp">♥♥♥</div>
+    <div class="hud-combo" id="hud-combo"></div>
+    <div class="hud-fps" id="hud-fps">–</div>
+  </div>
+  <div class="hud-right">
+    <div class="bar"><div class="bar-in" id="hud-bar"></div></div>
+  </div>
+  <button class="hud-quit" id="hud-quit">结束</button>
+  <button class="hud-pause" id="hud-pause">⏸</button>
+</div>
+
+<!-- 操作按钮 -->
+<div class="pad">
+  <div class="pad-left">
+    <button class="btn round" id="btn-left" aria-label="左">◀</button>
+    <button class="btn round" id="btn-right" aria-label="右">▶</button>
+  </div>
+  <button class="btn jump" id="btn-jump">跳<small>顶砖块</small></button>
+</div>
+
+<!-- 开始页 -->
+<div class="screen show" id="start">
+  <div class="start-inner">
+    <div class="badge">期末冲刺版</div>
+    <h1>不挂科<span>大冒险</span></h1>
+    <p class="sub">跳起来顶砖块，砖块里全是考点。<br>四种题型轮番上阵，最后还要单挑期末 Boss。</p>
+
+    <div class="pick">
+      <div class="pick-t">题库</div>
+      <button class="bank-pick" id="bank-pick">
+        <span class="bank-pick-name" id="bank-current">综合</span>
+        <span class="bank-pick-arrow">切换 ›</span>
+      </button>
+      <div class="mode-row">
+        <button class="mode-btn on" id="mode-level">闯关 · 打 Boss</button>
+        <button class="mode-btn" id="mode-endless">无限 · 一直答</button>
+      </div>
+    </div>
+
+    <button class="big" id="btn-start">开始冒险</button>
+    <div class="row2 three">
+      <button class="ghost third" id="btn-import">导入 PDF</button>
+      <button class="ghost third" id="btn-photo">拍照出题</button>
+      <button class="ghost third" id="btn-paste">粘贴文字</button>
+    </div>
+    <div class="row2 three">
+      <button class="ghost third" id="btn-skins">皮膚 · <span id="skin-credit-mini">0</span></button>
+      <button class="ghost third" id="btn-redeem">兌換碼</button>
+      <button class="ghost third" id="btn-lang">語言</button>
+    </div>
+    <p class="tip">操作：左下角左右移动，右下角起跳；跳到砖块下面往上顶。
+    答对得分并有连击加成，答错扣 1 点学分，学分清零就挂科。</p>
+  </div>
+</div>
+
+<!-- 题库中心 -->
+<div class="sheet" id="banks">
+  <div class="sheet-card">
+    <div class="q-head"><span class="q-type">题库</span></div>
+    <h2 class="imp-title">选一套题</h2>
+    <div class="bank-list" id="bank-list"></div>
+    <button class="ghost" id="bank-close">关闭</button>
+  </div>
+</div>
+
+<!-- 兌換碼 -->
+<div class="sheet" id="redeem">
+  <div class="sheet-card">
+    <div class="q-head"><span class="q-type">兌換碼</span></div>
+    <h2 class="imp-title">輸入兌換碼</h2>
+    <p class="imp-hint">能換限定皮膚或學分。每組碼在同一台裝置只能用一次，大小寫不拘。</p>
+    <div class="redeem-row">
+      <input id="redeem-input" type="text" placeholder="例如 BUKAO2026" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button id="redeem-btn">兌換</button>
+    </div>
+    <div class="redeem-msg" id="redeem-msg"></div>
+    <button class="ghost" id="redeem-close">關閉</button>
+  </div>
+</div>
+
+<!-- 語言 -->
+<div class="sheet" id="lang">
+  <div class="sheet-card">
+    <div class="q-head"><span class="q-type">語言 / Language</span></div>
+    <h2 class="imp-title">選擇語言</h2>
+    <p class="imp-hint">簡體 / 繁體 會把介面和題目一起轉換；English 只翻譯介面按鈕，題目內容保持原文。</p>
+    <div class="lang-row">
+      <button class="lang-btn" data-lang="hans">简体中文</button>
+      <button class="lang-btn" data-lang="hant">繁體中文</button>
+      <button class="lang-btn" data-lang="en">English</button>
+    </div>
+    <button class="ghost" id="lang-close">關閉</button>
+  </div>
+</div>
+
+<!-- 皮膚 -->
+<div class="sheet" id="skins">
+  <div class="sheet-card">
+    <div class="q-head">
+      <span class="q-type">皮膚</span>
+      <span class="skin-credits" id="skin-credits">累計 0 學分</span>
+    </div>
+    <div class="skin-sec">
+      <div class="skin-t">角色</div>
+      <div class="skin-row" id="skin-chars"></div>
+    </div>
+    <div class="skin-sec">
+      <div class="skin-t">背景</div>
+      <div class="skin-row" id="skin-bgs"></div>
+    </div>
+    <div class="skin-sec">
+      <div class="skin-t">用累計學分兌換</div>
+      <div class="skin-sets" id="skin-sets"></div>
+    </div>
+    <button class="ghost" id="skin-close">關閉</button>
+  </div>
+</div>
+
+<!-- 答题 -->
+<div class="sheet" id="quiz">
+  <div class="sheet-card">
+    <div class="q-head">
+      <span class="q-subject" id="q-subject">美术史</span>
+      <span class="q-type" id="q-type">单选</span>
+      <span class="q-boss" id="q-boss"></span>
+    </div>
+    <div class="q-question" id="q-question"></div>
+    <div class="q-options" id="q-options"></div>
+    <div class="q-fill" id="q-fill">
+      <input id="q-input" type="text" placeholder="在这里输入答案…" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button id="q-submit">提交</button>
+    </div>
+    <div class="feedback" id="q-feedback"></div>
+    <div class="q-tip" id="q-tip"></div>
+    <div class="q-spell" id="q-spell">
+      <div class="spell-head">答錯了，先拼寫一次</div>
+      <div class="spell-zh" id="spell-zh"></div>
+      <div class="spell-word" id="spell-word"></div>
+      <div class="spell-row">
+        <input id="spell-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="把上面的英文打一次">
+        <button id="spell-check">檢查</button>
+      </div>
+      <div class="spell-hint" id="spell-hint"></div>
+    </div>
+    <button class="ghost skip" id="q-skip">不会，跳过这题</button>
+    <button class="big small" id="q-next">继续</button>
+  </div>
+</div>
+
+<!-- 导入 PDF -->
+<div class="sheet" id="import">
+  <div class="sheet-card">
+    <div class="q-head"><span class="q-type">导入出题</span></div>
+    <h2 class="imp-title">把课件 / 笔记变成考题</h2>
+    <p class="imp-hint">支持有文字层的 PDF（打印稿、Word 导出、电子书、PPT 导出）。
+      自动抽定义句和列举句，生成单选、多选、判断、填空，并自动排查明显错误（年份缺位、百分比越界、数字自相矛盾）；
+      再用本地知识库（<b id="kb-size">—</b> 条年份/端口/常量）核对一遍，冲突的改判或剔除。
+      <b>手写或扫描成图片的 PDF 提不出文字</b>，那种请用「粘贴文字出题」。
+      自动出题难免出错，下面可以逐条看、逐条删。</p>
+    <label class="big" id="pick-pdf">选择 PDF（可多选）
+      <input type="file" id="file-pdf" accept="application/pdf" multiple hidden>
+    </label>
+    <div class="imp-progress" id="imp-progress"></div>
+    <div class="imp-bar" id="imp-bar">
+      <span id="imp-count"></span>
+      <span class="imp-bar-hint">点题目看原文，× 删掉不靠谱的</span>
+    </div>
+    <div class="imp-preview" id="imp-preview"></div>
+    <div class="row2" id="imp-actions">
+      <button class="big small" id="imp-play">用这套题开玩</button>
+      <button class="ghost half" id="imp-save">并入题库</button>
+    </div>
+    <button class="ghost" id="imp-close">关闭</button>
+  </div>
+</div>
+
+<!-- 拍照出题 -->
+<div class="sheet" id="photo">
+  <div class="sheet-card">
+    <div class="q-head"><span class="q-type">拍照出题</span></div>
+    <h2 class="imp-title">拍一张，出成题</h2>
+    <p class="imp-hint">对准课本/讲义拍清楚：正对、光线足、别反光。打印体识别得比手写好很多，
+      斜拍或密密麻麻的手写笔记基本认不出来。首次识别要加载模型（十几秒），之后就快了。</p>
+    <label class="big" id="pick-photo">拍照 / 从相册选
+      <input type="file" id="file-photo" accept="image/*" capture="environment" hidden>
+    </label>
+    <div class="imp-progress" id="photo-progress"></div>
+    <div class="imp-bar" id="photo-bar">
+      <span id="photo-count"></span>
+      <span class="imp-bar-hint">点题目看原文，× 删掉不靠谱的</span>
+    </div>
+    <div class="imp-preview" id="photo-preview"></div>
+    <div class="row2" id="photo-actions">
+      <button class="big small" id="photo-play">用这套题开玩</button>
+      <button class="ghost half" id="photo-save">并入题库</button>
+    </div>
+    <button class="ghost" id="photo-close">关闭</button>
+  </div>
+</div>
+
+<!-- 粘贴文字 -->
+<div class="sheet" id="paste">
+  <div class="sheet-card">
+    <div class="q-head"><span class="q-type">粘贴出题</span></div>
+    <h2 class="imp-title">把重点粘进来</h2>
+    <p class="imp-hint">从课件里复制几段话贴进来（每句最好有“××是……”“××包括……”这类形式）。
+      会自动识别科目并出题，下面可以逐条删改。</p>
+    <textarea id="paste-text" rows="6" placeholder="例：防火墙是一种位于内部网络与外部网络之间的安全设备。"></textarea>
+    <button class="big small" id="paste-gen">生成题目</button>
+    <div class="imp-bar" id="paste-bar">
+      <span id="paste-count"></span>
+      <span class="imp-bar-hint">点题目看原文，× 删掉不靠谱的</span>
+    </div>
+    <div class="imp-preview" id="paste-preview"></div>
+    <div class="row2" id="paste-actions">
+      <button class="big small" id="paste-play">用这套题开玩</button>
+      <button class="ghost half" id="paste-save">并入题库</button>
+    </div>
+    <button class="ghost" id="paste-close">关闭</button>
+  </div>
+</div>
+
+<!-- 暂停 -->
+<div class="pause" id="pause">
+  <div class="pause-card">
+    <div class="pause-t">暫停</div>
+    <div class="pause-sub" id="pause-sub">先喘口氣，題目都在原地等你。</div>
+    <button class="big" id="pause-resume">繼續</button>
+    <button class="ghost" id="pause-finish">結束本局並看成績</button>
+    <button class="ghost" id="pause-home">回到開始頁</button>
+  </div>
+</div>
+
+<!-- 结果 -->
+<div class="screen" id="result">
+  <div class="start-inner">
+    <div class="emoji" id="r-emoji">🎓</div>
+    <h1 class="title" id="r-title">期末通关！</h1>
+    <p class="sub" id="r-desc"></p>
+    <div class="stats">
+      <div class="stat"><b id="r-score">0</b><span>总分</span></div>
+      <div class="stat"><b id="r-acc">0%</b><span>正确率</span></div>
+      <div class="stat"><b id="r-combo">0</b><span>最高连击</span></div>
+    </div>
+    <button class="big" id="r-again">再来一局</button>
+    <button class="ghost" id="r-home">换个科目</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="ocr/tesseract.min.js"></script>
+<script src="vendor/opencc.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf.worker.min.js"></script>
+<script src="questions.js"></script>
+<script src="banks_extra.js"></script>
+<script src="banks_dse.js"></script>
+<script src="banks_more.js"></script>
+<script src="skins.js"></script>
+<script src="i18n.js"></script>
+<script src="facts.js"></script>
+<script src="extract.js"></script>
+<script src="gen.js"></script>
+<script src="game.js"></script>
+<script src="ocr.js"></script>
+<script src="import.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && location.hostname.indexOf('appassets') < 0) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

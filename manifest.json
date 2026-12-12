@@ -1,0 +1,13 @@
+{
+  "name": "不挂科大冒险",
+  "short_name": "不挂科",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#131a2b",
+  "theme_color": "#131a2b",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}
